@@ -3818,4 +3818,26 @@ const Game = {
 if (!window.__hold) Game.start();
 
 </script>
+<script>
+/* 원스토어 H5 SDK (Web) 생명주기 연동 — 스토어 밖에서는 조용히 건너뛰고 정상 실행 */
+(async function connectOneStore() {
+  const SDK_URL = "https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js";
+  const withTimeout = (p, ms, fb) => Promise.race([p, new Promise(r => setTimeout(() => r(fb), ms))]);
+  let sdk = null;
+  try {
+    const mod = await withTimeout(import(SDK_URL), 12000, null);
+    if (mod && typeof mod.createSDK === "function") sdk = mod.createSDK();
+    else if (window.ONEstoreH5) sdk = window.ONEstoreH5;
+  } catch (e) {}
+  if (!sdk) return;
+  let info = null;
+  try { info = await withTimeout(sdk.initializeAsync(), 6000, { err: "timeout" }); }
+  catch (e) { info = { err: "failed" }; }
+  let ok = false;
+  try { ok = !!(info && !info.err && (!sdk.isSupported || sdk.isSupported())); } catch (e) {}
+  if (!ok) return;
+  try { sdk.setLoadingProgress(100); } catch (e) {}
+  try { await withTimeout(sdk.startGameAsync(), 6000, { err: "timeout" }); } catch (e) {}
+})();
+</script>
 </body></html>
