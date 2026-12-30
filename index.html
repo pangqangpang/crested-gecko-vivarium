@@ -149,16 +149,16 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-width:0;height:48px;
 @media (min-width:760px) and (min-height:521px) and (orientation:portrait){#dock{max-width:560px}#joy{bottom:calc(230px + var(--sb))}#pyJ{bottom:calc(140px + var(--sb))}#pyA{bottom:calc(138px + var(--sb))}#goal{max-width:320px}}
 @media (max-width:359px){#hrt{display:none}#nm span{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01s!important;animation:none!important}}
-</style><script>
+</style>
+<script type="module" src="https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js"></script>
+<script type="module">
 /* 원스토어 H5 SDK (Web) 생명주기 연동 — 첫 화면 로드 직후 즉시 실행(스토어 밖에서는 조용히 건너뜀) */
+import { createSDK } from "https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js";
 (async function connectOneStore() {
-  const SDK_URL = "https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js";
   const withTimeout = (p, ms, fb) => Promise.race([p, new Promise(r => setTimeout(() => r(fb), ms))]);
   let sdk = null;
   try {
-    const mod = await withTimeout(import(SDK_URL), 12000, null);
-    if (mod && typeof mod.createSDK === "function") sdk = mod.createSDK();
-    else if (window.ONEstoreH5) sdk = window.ONEstoreH5;
+    sdk = typeof createSDK === "function" ? createSDK() : (window.ONEstoreH5 || null);
   } catch (e) {}
   if (!sdk) return;
   let info = null;
