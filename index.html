@@ -150,27 +150,6 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-width:0;height:48px;
 @media (max-width:359px){#hrt{display:none}#nm span{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01s!important;animation:none!important}}
 </style>
-<script type="module" src="https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js"></script>
-<script type="module">
-/* 원스토어 H5 SDK (Web) 생명주기 연동 — 첫 화면 로드 직후 즉시 실행(스토어 밖에서는 조용히 건너뜀) */
-import { createSDK } from "https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js";
-(async function connectOneStore() {
-  const withTimeout = (p, ms, fb) => Promise.race([p, new Promise(r => setTimeout(() => r(fb), ms))]);
-  let sdk = null;
-  try {
-    sdk = typeof createSDK === "function" ? createSDK() : (window.ONEstoreH5 || null);
-  } catch (e) {}
-  if (!sdk) return;
-  let info = null;
-  try { info = await withTimeout(sdk.initializeAsync(), 6000, { err: "timeout" }); }
-  catch (e) { info = { err: "failed" }; }
-  let ok = false;
-  try { ok = !!(info && !info.err && (!sdk.isSupported || sdk.isSupported())); } catch (e) {}
-  if (!ok) return;
-  try { sdk.setLoadingProgress(100); } catch (e) {}
-  try { await withTimeout(sdk.startGameAsync(), 6000, { err: "timeout" }); } catch (e) {}
-})();
-</script>
 </head><body>
 <canvas id="view" aria-label="온실 정글 화면"></canvas>
 <div id="fl" aria-hidden="true"></div>
@@ -3839,5 +3818,30 @@ const Game = {
 };
 if (!window.__hold) Game.start();
 
+</script>
+<script type="module">
+/* 원스토어 H5 SDK (Web) v1.2.0 생명주기 연동 — 페이지 로드 후 실행(3D 초기화가 3초 HELLO 창을 막지 않게) */
+const SDK_URL = "https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js";
+const withTimeout = (p, ms, fb) => Promise.race([p, new Promise(r => setTimeout(() => r(fb), ms))]);
+async function connectOneStore() {
+  let sdk = null;
+  try {
+    const mod = await withTimeout(import(SDK_URL), 12000, null);
+    if (mod && typeof mod.createSDK === "function") sdk = mod.createSDK();
+    else if (window.ONEstoreH5) sdk = window.ONEstoreH5;
+  } catch (e) {}
+  if (!sdk) return;
+  let info = null;
+  try { info = await withTimeout(sdk.initializeAsync(), 6000, { err: "timeout" }); }
+  catch (e) { info = { err: "failed" }; }
+  let ok = false;
+  try { ok = !!(info && !info.err && (!sdk.isSupported || sdk.isSupported())); } catch (e) {}
+  if (!ok) return;
+  try { sdk.setLoadingProgress(100); } catch (e) {}
+  try { await withTimeout(sdk.startGameAsync(), 6000, { err: "timeout" }); } catch (e) {}
+}
+const run = () => setTimeout(connectOneStore, 300);
+if (document.readyState === "complete") run();
+else window.addEventListener("load", run, { once: true });
 </script>
 </body></html>
